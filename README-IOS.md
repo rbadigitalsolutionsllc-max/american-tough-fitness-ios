@@ -82,7 +82,16 @@ the accounts exist it's mostly tapping **Start build**:
    Store; there's no way around Apple for this part.)
 2. **Put this project on GitHub** — create a new empty repository
    (github.com → New) and tell Muse its name; Muse pushes these
-   files into it. (Muse can't create the repo itself.)
+   files into it. (Muse can't create the repo itself.) Two files
+   can't travel through Muse's GitHub connection because they're
+   binary — upload these two by hand on the repo's upload pages,
+   exactly where the links in Muse's message point:
+   `AmericanToughFitness/intro.mp4` and
+   `AmericanToughFitness/Assets.xcassets/AppIcon.appiconset/icon-1024.png`.
+   Every other icon size is generated from that master during the
+   Codemagic build, so nothing else is missing. (Done 2026-12-29 for
+   the repo `american-tough-fitness-ios`: code pushed, the two
+   uploads are Brent's step.)
 3. **Codemagic** — sign up at codemagic.io with that GitHub account,
    add the repository, and under Teams → Integrations connect **App
    Store Connect**: in App Store Connect
