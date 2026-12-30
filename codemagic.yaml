@@ -1,0 +1,54 @@
+# Codemagic build recipe — lets Brent build and sign the iOS app from
+# a browser (including his Android phone): Codemagic's Macs do the
+# Xcode work. One-time setup is in README-IOS.md ("From your Android
+# phone"). The App Store Connect integration in Codemagic must be
+# named exactly "Codemagic" for this file to pick it up.
+workflows:
+  ios-testflight:
+    name: iOS — Build & send to TestFlight
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: Codemagic
+    environment:
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.brent.americantough
+      vars:
+        BUNDLE_ID: "com.brent.americantough"
+        XCODE_PROJECT: "AmericanToughFitness.xcodeproj"
+        XCODE_SCHEME: "AmericanToughFitness"
+    scripts:
+      - name: Generate the app icon sizes from the 1024 master
+        script: |
+          # Only icon-1024.png lives in the repo (binary files can't be
+          # pushed through Muse's GitHub connector, so Brent uploads
+          # just the master icon and intro.mp4 by hand). Every other
+          # size is generated here on the build Mac with sips.
+          ICON_DIR="AmericanToughFitness/Assets.xcassets/AppIcon.appiconset"
+          for px in 20 29 40 58 60 76 80 87 120 152 167 180; do
+            sips -z $px $px "$ICON_DIR/icon-1024.png" \
+              --out "$ICON_DIR/icon-$px.png" > /dev/null
+          done
+          cp "$ICON_DIR/icon-1024.png" \
+            "AmericanToughFitness/Assets.xcassets/LaunchLogo.imageset/launch-logo.png"
+      - name: Fetch (or create) the signing certificate & profile
+        script: |
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE --create
+      - name: Apply the provisioning profile to the project
+        script: |
+          xcode-project use-profiles
+      - name: Build the signed app (.ipa)
+        script: |
+          xcode-project build-ipa \
+            --project "$XCODE_PROJECT" \
+            --scheme "$XCODE_SCHEME"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
